@@ -13,18 +13,18 @@ BOOL WINAPI DllMain(HINSTANCE hInstDLL, DWORD fdwReason, LPVOID lpvReserved)
         case DLL_PROCESS_ATTACH:{
             DisableThreadLibraryCalls(hInstDLL);
 
-            Logger::Get().Init();
-            LOG_INFO("Starting DX9toEx");
+            logger::init();
+            logger::info("Starting DX9toEx");
             if (!ProxyInit()) {
-                LOG_ERROR("Proxy init failed could not load real d3d9.dll");
+                logger::error("Proxy init failed could not load real d3d9.dll");
                 return FALSE;
             }
             break;
         }
         case DLL_PROCESS_DETACH:{
-            LOG_INFO("D3D9 Proxy unloading");
+            logger::info("D3D9 Proxy unloading");
             ProxyShutdown();
-            Logger::Get().Shutdown();
+            logger::shutdown();
             break;
         }
         default:
@@ -39,11 +39,11 @@ template<typename T>
 static void LoadProc(HMODULE hMod, const char* name, T& out, bool required = false) {
     out = reinterpret_cast<T>(GetProcAddress(hMod, name));
     if (out) {
-        LOG_FMT(Debug, "Resolved: {}", name);
+        logger::debug("Resolved: {}", name);
     } else if (required) {
-        LOG_FMT(Error, "MISSING (required): {}", name);
+        logger::error("MISSING (required): {}", name);
     } else {
-        LOG_FMT(Trace, "Not found (optional): {}", name);
+        logger::trace("Not found (optional): {}", name);
     }
 }
 
@@ -53,11 +53,11 @@ bool ProxyInit() {
     GetSystemDirectoryA(sysDir, MAX_PATH);
 
     std::string realPath = std::string(sysDir) + "\\d3d9.dll";
-    LOG_FMT(Info, "Loading real d3d9.dll from: {}", realPath);
+    logger::info("Loading real d3d9.dll from: {}", realPath);
 
     g_real.hModule = LoadLibraryA(realPath.c_str());
     if (!g_real.hModule) {
-        LOG_FMT(Error, "Failed to load real d3d9.dll! Error: {}", GetLastError());
+        logger::error("Failed to load real d3d9.dll! Error: {}", GetLastError());
         return false;
     }
 
@@ -65,7 +65,7 @@ bool ProxyInit() {
     LoadProc(g_real.hModule, "Direct3DCreate9Ex", g_real.Direct3DCreate9Ex, true);
 
     if (!g_real.Direct3DCreate9 || !g_real.Direct3DCreate9Ex){
-        LOG_ERROR("Critical d3d9 exports missing — cannot proceed");
+        logger::error("Critical d3d9 exports missing — cannot proceed");
         FreeLibrary(g_real.hModule);
         g_real.hModule = nullptr;
         return false;
@@ -86,14 +86,14 @@ bool ProxyInit() {
     LoadProc(g_real.hModule, "DebugSetLevel",                  g_real.DebugSetLevel);
     LoadProc(g_real.hModule, "DebugSetMute",                   g_real.DebugSetMute);
 
-    LOG_INFO("Real d3d9.dll loaded and all exports resolved");
+    logger::info("Real d3d9.dll loaded and all exports resolved");
     return true;
 }
 
 void ProxyShutdown() {
     if (g_real.hModule)
     {
-        LOG_INFO("Unloading real d3d9.dll");
+        logger::info("Unloading real d3d9.dll");
         FreeLibrary(g_real.hModule);
         g_real = {};
     }
@@ -106,12 +106,12 @@ RealD3D9& GetRealD3D9()
 
 extern "C" IDirect3D9* WINAPI Direct3DCreate9(UINT SDKVersion)
 {
-    LOG_FMT(Info, "Direct3DCreate9 called (SDK version: {}) — changing to Ex!", SDKVersion);
+    logger::info("Direct3DCreate9 called (SDK version: {}) — changing to Ex!", SDKVersion);
 
     auto& real = GetRealD3D9();
 
     if (!real.Direct3DCreate9Ex) {
-        LOG_ERROR("Real Direct3DCreate9Ex not available");
+        logger::error("Real Direct3DCreate9Ex not available");
         return nullptr;
     }
 
@@ -121,18 +121,18 @@ extern "C" IDirect3D9* WINAPI Direct3DCreate9(UINT SDKVersion)
 
     if (FAILED(hr) || !realD3D9Ex)
     {
-        LOG_FMT(Error, "Real Direct3DCreate9Ex failed: HRESULT {:#010x}", static_cast<unsigned>(hr));
+        logger::error("Real Direct3DCreate9Ex failed: HRESULT {:#010x}", static_cast<unsigned>(hr));
         return nullptr;
     }
 
-    LOG_FMT(Info, "Real Direct3DCreate9Ex returned {:p}, wrapping as standard D3D9", static_cast<void*>(realD3D9Ex));
+    logger::info("Real Direct3DCreate9Ex returned {:p}, wrapping as standard D3D9", static_cast<void*>(realD3D9Ex));
 
     //hand the Ex object to the wrapper, returning it as a standard IDirect3D9
     return new WrappedD3D9(realD3D9Ex);
 }
 
 extern "C" HRESULT WINAPI Direct3DCreate9Ex(UINT SDKVersion, IDirect3D9Ex** ppD3D) {
-    LOG_FMT(Info, "Direct3DCreate9Ex called (SDK version: {}) — forwarding to real DLL", SDKVersion);
+    logger::info("Direct3DCreate9Ex called (SDK version: {}) — forwarding to real DLL", SDKVersion);
 
     auto& real = GetRealD3D9();
     if (real.Direct3DCreate9Ex) {

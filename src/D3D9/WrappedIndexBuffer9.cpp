@@ -62,14 +62,12 @@ HRESULT STDMETHODCALLTYPE WrappedIndexBuffer9::Unlock() {
         if (copySize == 0) {
             D3DINDEXBUFFER_DESC desc;
             m_sysMemBuffer->GetDesc(&desc);
-            copySize = desc.Size;
+            copySize = desc.Size - m_lastOffset;
         }
 
         if (SUCCEEDED(m_sysMemBuffer->Lock(m_lastOffset, copySize, &pSrc, D3DLOCK_READONLY))) {
             if (SUCCEEDED(m_defaultBuffer->Lock(m_lastOffset, copySize, &pDest, 0))) {
-                
                 memcpy(pDest, pSrc, copySize);
-                
                 m_defaultBuffer->Unlock();
             }
             m_sysMemBuffer->Unlock();

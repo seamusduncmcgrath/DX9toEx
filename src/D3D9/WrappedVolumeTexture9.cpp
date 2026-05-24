@@ -6,7 +6,7 @@ WrappedVolumeTexture9::WrappedVolumeTexture9(IDirect3DDevice9Ex* device, IDirect
     : m_device(device), m_sysMemTex(sysMemTex), m_defaultTex(defaultTex)
 {
     if (m_device) m_device->AddRef();
-    LOG_TRACE("WrappedVolumeTexture9 created");
+    logger::trace<>("WrappedVolumeTexture9 created");
 }
 
 WrappedVolumeTexture9::~WrappedVolumeTexture9() {
@@ -17,8 +17,9 @@ WrappedVolumeTexture9::~WrappedVolumeTexture9() {
 
 void WrappedVolumeTexture9::SyncToVRAM() {
     if (m_defaultTex) {
-        LOG_TRACE("WrappedVolumeTexture9: Syncing 3D Volume to VRAM");
+        logger::trace<>("WrappedVolumeTexture9: Syncing 3D Volume to VRAM");
         m_device->UpdateTexture(m_sysMemTex, m_defaultTex);
+        m_defaultTex->GenerateMipSubLevels();
     }
 }
 

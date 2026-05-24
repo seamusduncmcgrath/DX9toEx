@@ -6,7 +6,7 @@ WrappedCubeTexture9::WrappedCubeTexture9(IDirect3DDevice9Ex* device, IDirect3DCu
     : m_device(device), m_sysMemTex(sysMemTex), m_defaultTex(defaultTex)
 {
     if (m_device) m_device->AddRef();
-    LOG_TRACE("WrappedCubeTexture9 created");
+    logger::trace("WrappedCubeTexture9 created");
 }
 
 WrappedCubeTexture9::~WrappedCubeTexture9() {
@@ -17,8 +17,9 @@ WrappedCubeTexture9::~WrappedCubeTexture9() {
 
 void WrappedCubeTexture9::SyncToVRAM() {
     if (m_defaultTex) {
-        LOG_TRACE("WrappedCubeTexture9: Syncing Cube Map to VRAM");
+        logger::trace("WrappedCubeTexture9: Syncing Cube Map to VRAM");
         m_device->UpdateTexture(m_sysMemTex, m_defaultTex);
+        m_defaultTex->GenerateMipSubLevels();
     }
 }
 

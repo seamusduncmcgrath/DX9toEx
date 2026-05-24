@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(DX9toEx SHARED
         src/dllmain.cpp
+        src/proxy.h
         src/logger.cpp
         src/D3D9/WrappedD3D9.cpp
         src/D3D9/WrappedDevice9.cpp

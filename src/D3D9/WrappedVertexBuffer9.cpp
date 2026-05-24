@@ -52,29 +52,22 @@ HRESULT STDMETHODCALLTYPE WrappedVertexBuffer9::Lock(UINT OffsetToLock, UINT Siz
 }
 
 HRESULT STDMETHODCALLTYPE WrappedVertexBuffer9::Unlock() {
-    //let the game finish writing to the RAM buffer
     HRESULT hr = m_sysMemBuffer->Unlock();
 
-    //if it has a GPU twin, push the new vertices to vram
     if (SUCCEEDED(hr) && m_defaultBuffer) {
         void* pSrc = nullptr;
         void* pDest = nullptr;
 
-        //determine actual copy size
-        //if the game passed 0 it means entire buffer I think?
         UINT copySize = m_lastSize;
         if (copySize == 0) {
             D3DVERTEXBUFFER_DESC desc;
             m_sysMemBuffer->GetDesc(&desc);
-            copySize = desc.Size;
+            copySize = desc.Size - m_lastOffset;
         }
 
-        //lock the RAM buffer (Read Only) and the VRAM buffer (Write)
         if (SUCCEEDED(m_sysMemBuffer->Lock(m_lastOffset, copySize, &pSrc, D3DLOCK_READONLY))) {
             if (SUCCEEDED(m_defaultBuffer->Lock(m_lastOffset, copySize, &pDest, 0))) {
-                
                 memcpy(pDest, pSrc, copySize);
-                
                 m_defaultBuffer->Unlock();
             }
             m_sysMemBuffer->Unlock();

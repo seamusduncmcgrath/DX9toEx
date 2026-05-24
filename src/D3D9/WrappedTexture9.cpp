@@ -9,7 +9,7 @@ WrappedTexture9::WrappedTexture9(IDirect3DDevice9Ex* device, IDirect3DTexture9* 
 {
     if (m_device) m_device->AddRef();
 
-    LOG_FMT(Trace, "WrappedTexture9 created (sysMem={:p}, default={:p})",
+    logger::trace("WrappedTexture9 created (sysMem={:p}, default={:p})",
             static_cast<void*>(sysMemTex), static_cast<void*>(defaultTex));
 }
 
@@ -17,13 +17,14 @@ WrappedTexture9::~WrappedTexture9() {
     if (m_sysMemTex)  m_sysMemTex->Release();
     if (m_defaultTex) m_defaultTex->Release();
     if (m_device)     m_device->Release();
-    LOG_TRACE("WrappedTexture9 destroyed");
+    logger::trace("WrappedTexture9 destroyed");
 }
 
 void WrappedTexture9::SyncToVRAM() {
     if (m_defaultTex) {
-        LOG_TRACE("WrappedTexture9: Syncing 2D Texture to VRAM");
+        logger::trace("WrappedTexture9: Syncing 2D Texture to VRAM");
         m_device->UpdateTexture(m_sysMemTex, m_defaultTex);
+        m_defaultTex->GenerateMipSubLevels();
     }
 }
 

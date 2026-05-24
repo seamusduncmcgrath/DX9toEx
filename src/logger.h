@@ -1,72 +1,84 @@
 #pragma once
 
-#include <string>
-#include <string_view>
-#include <fstream>
-#include <mutex>
 #include <format>
 #include <source_location>
-#include <chrono>
-#include <cstdio>
+#include <string_view>
 
-#include "WrappedCubeTexture9.hpp"
+namespace logger {
 
-//rewrite all of this soon, it's really bad.
+    enum class Level {Trace, Debug, Info, Warn, Error};
 
+    bool init(Level level = Level::Info);
+    void shutdown();
+    void setLevel(Level level);
 
-enum class LogLevel : int {
-    Trace = 0,
-    Debug = 1,
-    Info  = 2,
-    Warn  = 3,
-    Error = 4
-};
-
-class Logger {
-public:
-    static Logger& Get();
-    bool Init(std::string_view filename = "d3d9toex.log");
-    void Shutdown();
-    void SetLevel(LogLevel level);
-    [[nodiscard]] LogLevel GetLevel() const { return m_level; }
-
-    void Log(LogLevel level,
-             std::string_view message,
-             std::source_location loc = std::source_location::current());
-
-    template<typename... Args>
-    void LogFmt(LogLevel level,
-                std::format_string<Args...> fmt,
-                Args&&... args) {
-        if (level < m_level) return;
-        Log(level, std::format(fmt, std::forward<Args>(args)...), std::source_location::current());
+    namespace detail {
+        void write(Level level, std::string_view msg, std::source_location loc);
+        bool check(Level level);
     }
 
-private:
-    Logger() = default;
-    ~Logger();
 
-    Logger(const Logger&) = delete;
-    Logger& operator=(const Logger&) = delete;
+    //log usage example
+    //   log::info("hooked vtable index {}", idx);
+    //   log::warn("something went wrong");
 
-    static constexpr std::string_view LevelToString(LogLevel level);
-    std::string GetTimestamp() const;
+    template<typename... Args>
+    struct trace
+    {
+        trace(std::format_string<Args...> fmt, Args&&... args,
+            std::source_location loc = std::source_location::current())
+        {
+            if (detail::check(Level::Trace))
+                detail::write(Level::Trace, std::format(fmt, std::forward<Args>(args)...), loc);
+        }
+    };
+    template<typename... Args>trace(std::format_string<Args...>, Args&&...) -> trace<Args...>;
 
-    std::ofstream m_file;
-    FILE*         m_console{nullptr};
-    std::mutex    m_mutex;
-    LogLevel      m_level{LogLevel::Info}; //change this to change log level shown in logs
-    bool          m_initialized{false};
-};
+    template<typename... Args>
+    struct debug
+    {
+        debug(std::format_string<Args...> fmt, Args&&... args,
+            std::source_location loc = std::source_location::current())
+        {
+            if (detail::check(Level::Debug))
+                detail::write(Level::Debug, std::format(fmt, std::forward<Args>(args)...), loc);
+        }
+    };
+    template<typename... Args>debug(std::format_string<Args...>, Args&&...) -> debug<Args...>;
 
-#define LOG_TRACE(msg) Logger::Get().Log(LogLevel::Trace, msg)
-#define LOG_DEBUG(msg) Logger::Get().Log(LogLevel::Debug, msg)
-#define LOG_INFO(msg)  Logger::Get().Log(LogLevel::Info,  msg)
-#define LOG_WARN(msg)  Logger::Get().Log(LogLevel::Warn,  msg)
-#define LOG_ERROR(msg) Logger::Get().Log(LogLevel::Error, msg)
+    template<typename... Args>
+    struct info
+    {
+        info(std::format_string<Args...> fmt, Args&&... args,
+            std::source_location loc = std::source_location::current())
+        {
+            if (detail::check(Level::Info))
+                detail::write(Level::Info, std::format(fmt, std::forward<Args>(args)...), loc);
+        }
+    };
+    template<typename... Args>info(std::format_string<Args...>, Args&&...) -> info<Args...>;
 
-#define LOG_FMT(level, ...) \
-    Logger::Get().Log(LogLevel::level, std::format(__VA_ARGS__))
+    template<typename... Args>
+    struct warn
+    {
+        warn(std::format_string<Args...> fmt, Args&&... args,
+            std::source_location loc = std::source_location::current())
+        {
+            if (detail::check(Level::Warn))
+                detail::write(Level::Warn, std::format(fmt, std::forward<Args>(args)...), loc);
+        }
+    };
+    template<typename... Args>warn(std::format_string<Args...>, Args&&...) -> warn<Args...>;
 
-#define LOG_HRESULT(hr, context) \
-    do { if (FAILED(hr)) LOG_FMT(Error, "{} failed: HRESULT {:#010x}", context, static_cast<unsigned>(hr)); } while(0)
+    template<typename... Args>
+    struct error
+    {
+        error(std::format_string<Args...> fmt, Args&&... args,
+            std::source_location loc = std::source_location::current())
+        {
+            if (detail::check(Level::Error))
+                detail::write(Level::Error, std::format(fmt, std::forward<Args>(args)...), loc);
+        }
+    };
+    template<typename... Args>error(std::format_string<Args...>, Args&&...) -> error<Args...>;
+}

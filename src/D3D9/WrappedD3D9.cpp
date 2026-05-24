@@ -4,11 +4,11 @@
 
 
 WrappedD3D9::WrappedD3D9(IDirect3D9Ex* real) : m_real(real) {
-    LOG_FMT(Info, "WrappedD3D9 created (real Ex={:p})", static_cast<void*>(real));
+    logger::info("WrappedD3D9 created (real Ex={:p})", static_cast<void*>(real));
 }
 
 WrappedD3D9::~WrappedD3D9() {
-    LOG_INFO("WrappedD3D9 destroyed");
+    logger::info("WrappedD3D9 destroyed");
 }
 
 // ── IUnknown ────────────────────────────────────────────────────────
@@ -32,7 +32,7 @@ ULONG STDMETHODCALLTYPE WrappedD3D9::AddRef() {
 ULONG STDMETHODCALLTYPE WrappedD3D9::Release() {
     ULONG ref = --m_refCount;
     if (ref == 0) {
-        LOG_FMT(Debug, "WrappedD3D9 ref count hit 0, releasing real object {:p}", static_cast<void*>(m_real));
+        logger::debug("WrappedD3D9 ref count hit 0, releasing real object {:p}", static_cast<void*>(m_real));
         m_real->Release();
         delete this;
     }
@@ -42,6 +42,7 @@ ULONG STDMETHODCALLTYPE WrappedD3D9::Release() {
 // ── IDirect3D9 — Pure Forwards ─────────────────────────────────────
 
 HRESULT STDMETHODCALLTYPE WrappedD3D9::RegisterSoftwareDevice(void* pInitializeFunction) {
+    logger::info("This is a weird ass game that calls RegisterSoftwareDevice");
     return m_real->RegisterSoftwareDevice(pInitializeFunction);
 }
 
@@ -50,7 +51,12 @@ UINT STDMETHODCALLTYPE WrappedD3D9::GetAdapterCount() {
 }
 
 HRESULT STDMETHODCALLTYPE WrappedD3D9::GetAdapterIdentifier(UINT Adapter, DWORD Flags, D3DADAPTER_IDENTIFIER9* pIdentifier) {
-    return m_real->GetAdapterIdentifier(Adapter, Flags, pIdentifier);
+    HRESULT hr = m_real->GetAdapterIdentifier(Adapter, Flags, pIdentifier);
+    if (SUCCEEDED(hr) && pIdentifier) {
+        logger::info("GetAdapterIdentifier adapter={} gpu={} vendor=0x{:04X} device=0x{:04X}",
+            Adapter, pIdentifier->Description, pIdentifier->VendorId, pIdentifier->DeviceId);
+    }
+    return hr;
 }
 
 UINT STDMETHODCALLTYPE WrappedD3D9::GetAdapterModeCount(UINT Adapter, D3DFORMAT Format) {
@@ -101,10 +107,10 @@ HRESULT STDMETHODCALLTYPE WrappedD3D9::CreateDevice(
     D3DPRESENT_PARAMETERS* pPresentationParameters,
     IDirect3DDevice9** ppReturnedDeviceInterface)
 {
-    LOG_INFO("CreateDevice intercepted, running Ex validation...");
+    logger::info("CreateDevice intercepted, running Ex validation...");
 
     if (!pPresentationParameters) {
-        LOG_ERROR("CreateDevice failed: pPresentationParameters is null!");
+        logger::error("CreateDevice failed: pPresentationParameters is null!");
         return D3DERR_INVALIDCALL;
     }
 
@@ -112,7 +118,7 @@ HRESULT STDMETHODCALLTYPE WrappedD3D9::CreateDevice(
     D3DPRESENT_PARAMETERS d3dpp = *pPresentationParameters;
 
     //log what the game asked for
-    LOG_FMT(Info, "  [REQ] Res:{}x{} BBFmt:{} BBCount:{} Win:{} Swap:{} Depth:{} MSAA:{} Q:{} Hz:{} Flags:{:#010x}",
+    logger::info("[REQ] Res:{}x{} BBFmt:{} BBCount:{} Win:{} Swap:{} Depth:{} MSAA:{} Q:{} Hz:{} Flags:{:#010x}",
             d3dpp.BackBufferWidth, d3dpp.BackBufferHeight,
             static_cast<int>(d3dpp.BackBufferFormat), d3dpp.BackBufferCount,
             d3dpp.Windowed, static_cast<int>(d3dpp.SwapEffect),
@@ -127,34 +133,34 @@ HRESULT STDMETHODCALLTYPE WrappedD3D9::CreateDevice(
     //strip lockable backbuffer
     if (d3dpp.Flags & D3DPRESENTFLAG_LOCKABLE_BACKBUFFER) {
         d3dpp.Flags &= ~D3DPRESENTFLAG_LOCKABLE_BACKBUFFER;
-        LOG_WARN("  [SAN] Stripped D3DPRESENTFLAG_LOCKABLE_BACKBUFFER");
+        logger::warn("Stripped D3DPRESENTFLAG_LOCKABLE_BACKBUFFER");
         modified = true;
     }
 
     //orce discard swap effect, maybe test flipex?
     if (d3dpp.SwapEffect != D3DSWAPEFFECT_DISCARD && d3dpp.SwapEffect != D3DSWAPEFFECT_FLIPEX) {
-        LOG_FMT(Warn, "  [SAN] Forced SwapEffect from {} to D3DSWAPEFFECT_DISCARD", static_cast<int>(d3dpp.SwapEffect));
+        logger::warn("Forced SwapEffect from {} to D3DSWAPEFFECT_DISCARD", static_cast<int>(d3dpp.SwapEffect));
         d3dpp.SwapEffect = D3DSWAPEFFECT_DISCARD;
         modified = true;
     }
 
     //fix up fullscreen refresh rate, ex needs either 0 or display
     if (!d3dpp.Windowed && d3dpp.FullScreen_RefreshRateInHz != 0) {
-        LOG_FMT(Warn, "  [SAN] Forced FullScreen_RefreshRateInHz from {} to 0 (Adapter Default)", d3dpp.FullScreen_RefreshRateInHz);
+        logger::warn("Forced FullScreen_RefreshRateInHz from {} to 0 (Adapter Default)", d3dpp.FullScreen_RefreshRateInHz);
         d3dpp.FullScreen_RefreshRateInHz = 0;
         modified = true;
     }
 
     //ensure at least 1 backbuffer
     if (d3dpp.BackBufferCount == 0) {
-        LOG_WARN("  [SAN] Forced BackBufferCount from 0 to 1");
+        logger::warn("Forced BackBufferCount from 0 to 1");
         d3dpp.BackBufferCount = 1;
         modified = true;
     }
 
     //log the final result
     if (modified) {
-        LOG_FMT(Info, "  [MOD] Res:{}x{} BBFmt:{} BBCount:{} Win:{} Swap:{} Depth:{} MSAA:{} Q:{} Hz:{} Flags:{:#010x}",
+        logger::info("[MOD] Res:{}x{} BBFmt:{} BBCount:{} Win:{} Swap:{} Depth:{} MSAA:{} Q:{} Hz:{} Flags:{:#010x}",
             d3dpp.BackBufferWidth, d3dpp.BackBufferHeight,
             static_cast<int>(d3dpp.BackBufferFormat), d3dpp.BackBufferCount,
             d3dpp.Windowed, static_cast<int>(d3dpp.SwapEffect),
@@ -178,7 +184,7 @@ HRESULT STDMETHODCALLTYPE WrappedD3D9::CreateDevice(
         displayModeEx.Format = d3dpp.BackBufferFormat;
 
         pDisplayModeEx = &displayModeEx;
-        LOG_INFO("  [EX] Supplying D3DDISPLAYMODEEX struct for exclusive fullscreen");
+        logger::info("Supplying D3DDISPLAYMODEEX struct for exclusive fullscreen");
     }
 
     //pass the sanitized parameters and the display mode to the WDDM driver
@@ -193,14 +199,14 @@ HRESULT STDMETHODCALLTYPE WrappedD3D9::CreateDevice(
     );
 
     if (SUCCEEDED(hr) && realDeviceEx) {
-        LOG_FMT(Info, "CreateDeviceEx succeeded — device: {:p}, wrapping", static_cast<void*>(realDeviceEx));
+        logger::info("CreateDeviceEx succeeded — device: {:p}, wrapping", static_cast<void*>(realDeviceEx));
 
         //write our sanitised stuff to the pointer
         *pPresentationParameters = d3dpp;
 
         *ppReturnedDeviceInterface = new WrappedDevice9(realDeviceEx, this);
     } else {
-        LOG_FMT(Error, "CreateDeviceEx failed: HRESULT {:#010x}", static_cast<unsigned>(hr));
+        logger::error("CreateDeviceEx failed: HRESULT {:#010x}", static_cast<unsigned>(hr));
     }
 
     return hr;

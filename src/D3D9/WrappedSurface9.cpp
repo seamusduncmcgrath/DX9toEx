@@ -86,7 +86,7 @@ HRESULT STDMETHODCALLTYPE WrappedSurface9::UnlockRect() {
         }
         //If it has no parent, use UpdateSurface safely
         else if (m_defaultSur) {
-            LOG_TRACE("WrappedSurface9: Pushing standalone frame to VRAM");
+            logger::trace("WrappedSurface9: Pushing surface with no parent to VRAM");
             m_device->UpdateSurface(m_sysMemSur, nullptr, m_defaultSur, nullptr);
         }
     }

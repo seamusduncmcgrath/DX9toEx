@@ -28,18 +28,19 @@ To uninstall, just delete the `d3d9.dll` from the game folder.
 |------|--------|-------|
 | Dead Island GOTY | Working | No issues |
 | Dead Island Riptide (2013)| Working | No issues |
-| Borderlands 2 | Minor Issues | Minor artifacting on menu |
-| Assassin's Creed II | Not Working | Crashes on startup (DXVK also crashes) |
-| Assassin's Creed | Major Issues | Massive visual issues |
+| Call Of Juarez: Gunslinger | Working | No issues |
+| Dishonored | Working | No issues |
+| Goat Simulator | Working | No issues |
+| Sanctum | Working | No issues |
+| Borderlands 2 | Working | No issues |
+| Assassin's Creed | Working | No issues |
+| PayDay 2 | Major Issues | Broken LODs |
 | Fallout: New Vegas | Major Issues | Missing textures |
 | Elder Scrolls: Oblivion | Major Issues | Missing textures
 | Far Cry 2 | Major Issues | Massive visual issues |
-| PayDay 2 | Working | No issues |
+| Assassin's Creed II | Not Working | Crashes on startup (DXVK also crashes) |
 | Dead Space | Not Working | Crashes on startup |
 | Telltale's The Walking Dead | Not Working | Crashes on startup |
-| Dishonored | Working | No issues |
-| Goat Simulator | Minor Issues | Broken LODs |
-| Sanctum | Minor Issues | Broken LODs |
 
 
 

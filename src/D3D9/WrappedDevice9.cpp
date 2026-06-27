@@ -149,17 +149,12 @@ HRESULT STDMETHODCALLTYPE WrappedDevice9::GetDeviceCaps(D3DCAPS9 *pCaps)
     return hr;
 }
 
-HRESULT STDMETHODCALLTYPE WrappedDevice9::GetDisplayMode(UINT iSwapChain, D3DDISPLAYMODE *pMode) { //TODO look into further
-    auto pModeEx = new D3DDISPLAYMODEEX
-    {
-        sizeof(D3DDISPLAYMODEEX), pMode->Width, pMode->Height, pMode->RefreshRate, pMode->Format, D3DSCANLINEORDERING_PROGRESSIVE
-    };
-    auto displayModeReturn = m_real->GetDisplayModeEx(iSwapChain, pModeEx, nullptr);
-    if (SUCCEEDED(displayModeReturn) && pModeEx) {
-        logger::info("GetDisplayMode swapchain={} format={}", iSwapChain, static_cast<uint32_t>(pModeEx->Format));
+HRESULT STDMETHODCALLTYPE WrappedDevice9::GetDisplayMode(UINT iSwapChain, D3DDISPLAYMODE *pMode) {
+    HRESULT hr = m_real->GetDisplayMode(iSwapChain, pMode);
+    if (SUCCEEDED(hr) && pMode) {
+        logger::info("GetDisplayMode swapchain={} format={}", iSwapChain, static_cast<uint32_t>(pMode->Format));
     }
-    delete pModeEx;
-    return displayModeReturn;
+    return hr;
 }
 
 

@@ -56,7 +56,7 @@ HRESULT STDMETHODCALLTYPE WrappedCubeTexture9::SetAutoGenFilterType(D3DTEXTUREFI
 D3DTEXTUREFILTERTYPE STDMETHODCALLTYPE WrappedCubeTexture9::GetAutoGenFilterType() { return m_sysMemTex->GetAutoGenFilterType(); }
 void    STDMETHODCALLTYPE WrappedCubeTexture9::GenerateMipSubLevels() { m_sysMemTex->GenerateMipSubLevels(); if (m_defaultTex){m_defaultTex->GenerateMipSubLevels();}}
 HRESULT STDMETHODCALLTYPE WrappedCubeTexture9::GetLevelDesc(UINT Level, D3DSURFACE_DESC* pDesc) { return m_sysMemTex->GetLevelDesc(Level, pDesc); }
-HRESULT STDMETHODCALLTYPE WrappedCubeTexture9::AddDirtyRect(D3DCUBEMAP_FACES FaceType, const RECT* pDirtyRect) { return m_sysMemTex->AddDirtyRect(FaceType, pDirtyRect); }
+
 
 //important intercepts
 HRESULT STDMETHODCALLTYPE WrappedCubeTexture9::GetCubeMapSurface(D3DCUBEMAP_FACES FaceType, UINT Level, IDirect3DSurface9** ppCubeMapSurface) {
@@ -80,6 +80,17 @@ HRESULT STDMETHODCALLTYPE WrappedCubeTexture9::LockRect(D3DCUBEMAP_FACES FaceTyp
 
 HRESULT STDMETHODCALLTYPE WrappedCubeTexture9::UnlockRect(D3DCUBEMAP_FACES FaceType, UINT Level) {
     HRESULT hr = m_sysMemTex->UnlockRect(FaceType, Level);
+    if (SUCCEEDED(hr)) {
+        if (Level > 0) {
+            m_sysMemTex->AddDirtyRect(FaceType, nullptr);
+        }
+        SyncToVRAM();
+    }
+    return hr;
+}
+
+HRESULT STDMETHODCALLTYPE WrappedCubeTexture9::AddDirtyRect(D3DCUBEMAP_FACES FaceType, const RECT* pDirtyRect) {
+    HRESULT hr = m_sysMemTex->AddDirtyRect(FaceType, pDirtyRect);
     if (SUCCEEDED(hr)) {
         SyncToVRAM();
     }

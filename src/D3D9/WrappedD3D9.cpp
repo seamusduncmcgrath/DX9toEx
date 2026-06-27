@@ -12,7 +12,6 @@ WrappedD3D9::~WrappedD3D9() {
 }
 
 // ── IUnknown ────────────────────────────────────────────────────────
-
 HRESULT STDMETHODCALLTYPE WrappedD3D9::QueryInterface(REFIID riid, void** ppvObj) {
     if (!ppvObj) return E_POINTER;
 

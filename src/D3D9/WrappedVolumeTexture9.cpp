@@ -63,7 +63,11 @@ void    STDMETHODCALLTYPE WrappedVolumeTexture9::GenerateMipSubLevels()
 }
 HRESULT STDMETHODCALLTYPE WrappedVolumeTexture9::GetLevelDesc(UINT Level, D3DVOLUME_DESC* pDesc) { return m_sysMemTex->GetLevelDesc(Level, pDesc); }
 HRESULT STDMETHODCALLTYPE WrappedVolumeTexture9::AddDirtyBox(const D3DBOX* pDirtyBox) {
-    return m_sysMemTex->AddDirtyBox(pDirtyBox);
+    HRESULT hr = m_sysMemTex->AddDirtyBox(pDirtyBox);
+    if (SUCCEEDED(hr)) {
+        SyncToVRAM();
+    }
+    return hr;
 }
 HRESULT STDMETHODCALLTYPE WrappedVolumeTexture9::GetVolumeLevel(UINT Level, IDirect3DVolume9** ppVolumeLevel) {
     IDirect3DVolume9* sysVol = nullptr;
@@ -88,6 +92,9 @@ HRESULT STDMETHODCALLTYPE WrappedVolumeTexture9::LockBox(UINT Level, D3DLOCKED_B
 HRESULT STDMETHODCALLTYPE WrappedVolumeTexture9::UnlockBox(UINT Level) {
     HRESULT hr = m_sysMemTex->UnlockBox(Level);
     if (SUCCEEDED(hr)) {
+        if (Level > 0) {
+            m_sysMemTex->AddDirtyBox(nullptr);
+        }
         SyncToVRAM();
     }
     return hr;

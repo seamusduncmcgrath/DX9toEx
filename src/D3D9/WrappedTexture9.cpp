@@ -152,11 +152,18 @@ HRESULT STDMETHODCALLTYPE WrappedTexture9::LockRect(UINT Level, D3DLOCKED_RECT* 
 HRESULT STDMETHODCALLTYPE WrappedTexture9::UnlockRect(UINT Level) {
     HRESULT hr = m_sysMemTex->UnlockRect(Level);
     if (SUCCEEDED(hr)) {
+        if (Level > 0) {
+            m_sysMemTex->AddDirtyRect(nullptr);
+        }
         SyncToVRAM();
     }
     return hr;
 }
 
 HRESULT STDMETHODCALLTYPE WrappedTexture9::AddDirtyRect(const RECT* pDirtyRect) {
-    return m_sysMemTex->AddDirtyRect(pDirtyRect);
+    HRESULT hr = m_sysMemTex->AddDirtyRect(pDirtyRect);
+    if (SUCCEEDED(hr)) {
+        SyncToVRAM();
+    }
+    return hr;
 }
